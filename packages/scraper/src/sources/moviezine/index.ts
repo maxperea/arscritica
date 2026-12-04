@@ -18,6 +18,7 @@ export const moviezine: Source = {
   slug: "moviezine",
   name: "MovieZine",
   url: BASE_URL,
+  staleAfterDays: 10,
 
   listReviewUrls(context) {
     return listWordPressPostLinks(REVIEWS_API_URL, context);

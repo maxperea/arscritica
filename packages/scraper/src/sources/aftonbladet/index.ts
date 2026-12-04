@@ -27,6 +27,7 @@ export const aftonbladet: Source = {
   slug: "aftonbladet",
   name: "Aftonbladet",
   url: "https://www.aftonbladet.se/nojesbladet/film",
+  staleAfterDays: 21,
 
   async listReviewUrls({ since, exhaustive, fetchText }) {
     const urls: string[] = [];

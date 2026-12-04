@@ -29,6 +29,7 @@ export const svt: Source = {
   slug: "svt",
   name: "SVT Kulturnyheterna",
   url: `${BASE_URL}/kultur/`,
+  staleAfterDays: 45,
 
   async listReviewUrls({ since, exhaustive, fetchText }) {
     const urls: string[] = [];

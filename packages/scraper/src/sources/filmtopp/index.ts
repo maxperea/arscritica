@@ -76,6 +76,7 @@ export const filmtopp: Source = {
   slug: "filmtopp",
   name: "Filmtopp",
   url: "https://www.filmtopp.se/",
+  staleAfterDays: 21,
 
   async listReviewUrls({ since, exhaustive, fetchText }) {
     const urls: string[] = [];

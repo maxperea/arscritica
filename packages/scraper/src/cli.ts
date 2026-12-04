@@ -1,7 +1,8 @@
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { openDatabase } from "@arscritica/db";
+import { latestReviewDate, openDatabase, upsertPublication } from "@arscritica/db";
 import { PoliteFetcher } from "./fetcher";
+import { healthProblems, reportHealth } from "./health";
 import { MusicBrainzClient } from "./musicbrainz";
 import { scrapeMusic } from "./music-runner";
 import { musicSources } from "./music-sources";
@@ -83,6 +84,19 @@ try {
         movieLookup,
       });
   if (results.length) console.table(results);
+  reportHealth(
+    healthProblems(
+      results.map((result) => {
+        const source = filmSources.find((film) => !values.music && film.slug === result.source);
+        return {
+          ...result,
+          latestReviewAt: source && latestReviewDate(db, upsertPublication(db, source)),
+          staleAfterDays: source?.staleAfterDays,
+        };
+      }),
+      new Date(),
+    ),
+  );
   if (results.some((result) => result.error)) process.exitCode = 1;
 } finally {
   db.close();

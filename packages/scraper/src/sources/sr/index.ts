@@ -37,6 +37,7 @@ export const sr: Source = {
   slug: "sr",
   name: "SR Kulturnytt i P1",
   url: `${BASE_URL}/kulturnytt`,
+  staleAfterDays: 60,
 
   async listReviewUrls({ exhaustive, fetchText }) {
     const articleSitemaps = parseSitemap(await fetchText(SITEMAP_INDEX_URL), "sitemap")

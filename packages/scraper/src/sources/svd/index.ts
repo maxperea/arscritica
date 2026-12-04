@@ -18,6 +18,7 @@ export const svd: Source = {
   name: "SvD",
   url: "https://www.svd.se/tagg/filmrecensioner",
   paywalled: true,
+  staleAfterDays: 45,
 
   async listReviewUrls({ since, exhaustive, fetchText }) {
     const urls: string[] = [];

@@ -15,6 +15,7 @@ export const kulturbloggen: Source = {
   slug: "kulturbloggen",
   name: "Kulturbloggen",
   url: `${BASE_URL}/`,
+  staleAfterDays: 21,
 
   async listReviewUrls({ since, fetchText }) {
     const urls: string[] = [];

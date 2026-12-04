@@ -9,6 +9,7 @@ export const russin: Source = {
   slug: "russin",
   name: "Russin",
   url: `${BASE_URL}/`,
+  staleAfterDays: 45,
 
   async listReviewUrls({ since, fetchText }) {
     const latestIds = load(await fetchText(LATEST_URL))('a[href*="filmview.php?filmid="]')
