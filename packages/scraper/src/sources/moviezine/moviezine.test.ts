@@ -17,3 +17,18 @@ test("parses a review", () => {
     },
   );
 });
+
+test("reads the review from a structured data graph", () => {
+  const html = readFixture(import.meta.url, "review-graph.html");
+  assert.deepEqual(
+    moviezine.parseReview("https://www.moviezine.se/recensioner/recension-violent-night-2", html),
+    {
+      title: "Violent Night 2",
+      year: undefined,
+      rawScore: 4,
+      scaleMax: 5,
+      critic: "Andreas Samuelson",
+      publishedAt: "2026-12-01T17:00:00+00:00",
+    },
+  );
+});

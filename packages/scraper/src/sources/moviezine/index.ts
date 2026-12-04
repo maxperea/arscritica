@@ -6,7 +6,7 @@ const BASE_URL = "https://www.moviezine.se";
 const REVIEWS_API_URL = `${BASE_URL}/wp-json/wp/v2/recensioner`;
 const SERIES_FACT_PATTERN = /skapad av|avsnitt|säsong/i;
 
-interface CriticReviewLd {
+interface LinkedData {
   "@type"?: string;
   author?: { name?: string };
   datePublished?: string;
@@ -25,7 +25,11 @@ export const moviezine: Source = {
 
   parseReview(_url, html) {
     const $ = load(html);
-    const review = findCriticReview($);
+    const linkedData = readLinkedData($);
+    const review = linkedData.find((data) =>
+      ["CriticReview", "Review"].includes(data["@type"] ?? ""),
+    );
+    const article = linkedData.find((data) => data["@type"]?.endsWith("Article"));
     const title = decodeEntities(review?.itemReviewed?.name ?? "").trim();
     const rawScore = Number(review?.reviewRating?.ratingValue);
     if (!review || !title || !Number.isFinite(rawScore) || isSeriesReview($)) return null;
@@ -36,13 +40,13 @@ export const moviezine: Source = {
       year: Number.isNaN(releaseYear) ? undefined : releaseYear,
       rawScore,
       scaleMax: Number(review.reviewRating?.bestRating) || 5,
-      critic: review.author?.name?.trim() || undefined,
-      publishedAt: review.datePublished,
+      critic: (review.author?.name ?? article?.author?.name)?.trim() || undefined,
+      publishedAt: review.datePublished ?? article?.datePublished,
     };
   },
 };
 
-function findCriticReview($: CheerioAPI): CriticReviewLd | undefined {
+function readLinkedData($: CheerioAPI): LinkedData[] {
   return $('script[type="application/ld+json"]')
     .toArray()
     .flatMap((script): unknown[] => {
@@ -52,12 +56,12 @@ function findCriticReview($: CheerioAPI): CriticReviewLd | undefined {
         return [];
       }
     })
-    .find(
-      (data): data is CriticReviewLd =>
-        typeof data === "object" &&
-        data !== null &&
-        ["CriticReview", "Review"].includes((data as CriticReviewLd)["@type"] ?? ""),
-    );
+    .flatMap((data) => (isObject(data) && Array.isArray(data["@graph"]) ? data["@graph"] : [data]))
+    .filter((data): data is LinkedData => isObject(data));
+}
+
+function isObject(data: unknown): data is Record<string, unknown> {
+  return typeof data === "object" && data !== null;
 }
 
 function isSeriesReview($: CheerioAPI): boolean {
