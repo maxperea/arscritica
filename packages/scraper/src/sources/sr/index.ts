@@ -2,7 +2,11 @@ import { load, type CheerioAPI } from "cheerio";
 import type { Source } from "../../source";
 
 const BASE_URL = "https://www.sverigesradio.se";
-const SITEMAP_INDEX_URL = `${BASE_URL}/sitemap`;
+const SITEMAP_INDEX_URL = `${BASE_URL}/sitemap-index.xml`;
+const ARTICLE_SITEMAP_PATTERN = /\/sitemap-artikel-(\d+)\.xml$/;
+const REVIEW_URL_PATTERN = /\/artikel\/[^/]*recension/;
+const SITEMAPS_TO_READ = 2;
+const RECENT_REVIEWS = 40;
 const FILM_EYEBROW_PATTERN = /FILM/;
 const NON_FILM_EYEBROW_PATTERN = /TV|SERIE/;
 const NUMBER_WORDS: Record<string, number> = {
@@ -24,11 +28,6 @@ const GRADE_PATTERNS = [
 ];
 const TOP_GRADE_PATTERN = /högsta (?:möjliga )?betyg/i;
 
-interface SitemapEntry {
-  loc: string;
-  lastmod?: Date;
-}
-
 interface NewsArticleLd {
   "@type"?: string;
   datePublished?: string;
@@ -39,32 +38,33 @@ export const sr: Source = {
   name: "SR Kulturnytt i P1",
   url: `${BASE_URL}/kulturnytt`,
 
-  async listReviewUrls({ since, fetchText }) {
-    const publishSitemaps = parseSitemap(await fetchText(SITEMAP_INDEX_URL), "sitemap")
-      .filter((entry) => /type=publish&id=\d+/.test(entry.loc))
-      .sort((a, b) => sitemapId(b.loc) - sitemapId(a.loc));
+  async listReviewUrls({ exhaustive, fetchText }) {
+    const articleSitemaps = parseSitemap(await fetchText(SITEMAP_INDEX_URL), "sitemap")
+      .filter((loc) => ARTICLE_SITEMAP_PATTERN.test(loc))
+      .sort((a, b) => sitemapNumber(b) - sitemapNumber(a))
+      .slice(0, SITEMAPS_TO_READ);
 
-    const reviews: SitemapEntry[] = [];
-    for (const sitemap of publishSitemaps) {
-      const entries = parseSitemap(await fetchText(sitemap.loc), "url");
+    const reviews: string[] = [];
+    for (const sitemap of articleSitemaps.reverse()) {
       reviews.push(
-        ...entries.filter(
-          (entry) =>
-            /\/artikel\/[^/]*recension/.test(entry.loc) &&
-            (!since || !entry.lastmod || entry.lastmod >= since),
+        ...parseSitemap(await fetchText(sitemap), "url").filter((loc) =>
+          REVIEW_URL_PATTERN.test(loc),
         ),
       );
-      if (since && entries.some((entry) => entry.lastmod && entry.lastmod < since)) break;
     }
-    return reviews
-      .sort((a, b) => (b.lastmod?.getTime() ?? 0) - (a.lastmod?.getTime() ?? 0))
-      .map((entry) => entry.loc);
+    const newestFirst = reviews.reverse();
+    return exhaustive ? newestFirst : newestFirst.slice(0, RECENT_REVIEWS);
   },
 
   parseReview(_url, html) {
     const $ = load(html);
     const article = $("article").first();
-    const eyebrow = article.find("span.uppercase").first().text().trim();
+    const eyebrow =
+      article
+        .find("span.uppercase")
+        .toArray()
+        .map((span) => $(span).text().trim())
+        .find((text) => /\p{L}/u.test(text)) ?? "";
     if (!FILM_EYEBROW_PATTERN.test(eyebrow) || NON_FILM_EYEBROW_PATTERN.test(eyebrow)) {
       return null;
     }
@@ -113,20 +113,14 @@ function findNewsArticle($: CheerioAPI): NewsArticleLd | undefined {
     .find((data: NewsArticleLd) => data["@type"] === "NewsArticle");
 }
 
-function parseSitemap(xml: string, tag: "sitemap" | "url"): SitemapEntry[] {
+function parseSitemap(xml: string, tag: "sitemap" | "url"): string[] {
   const $ = load(xml, { xml: true });
   return $(tag)
-    .map((_, element) => {
-      const lastmod = new Date($(element).children("lastmod").text().trim());
-      return {
-        loc: $(element).children("loc").text().trim(),
-        lastmod: Number.isNaN(lastmod.getTime()) ? undefined : lastmod,
-      };
-    })
+    .map((_, element) => $(element).children("loc").text().trim())
     .get()
-    .filter((entry) => entry.loc);
+    .filter(Boolean);
 }
 
-function sitemapId(url: string): number {
-  return Number(/id=(\d+)/.exec(url)?.[1] ?? 0);
+function sitemapNumber(url: string): number {
+  return Number(ARTICLE_SITEMAP_PATTERN.exec(url)?.[1] ?? 0);
 }
