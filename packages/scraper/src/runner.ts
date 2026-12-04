@@ -55,7 +55,7 @@ async function scrapeSource(
   const latest = latestReviewDate(db, publicationId);
   return collectReviews(source, options, {
     since: options.since ?? (latest ? new Date(latest) : undefined),
-    exists: (url) => reviewExists(db, url),
+    exists: (url) => reviewExists(db, url) || Boolean(source.ignoredUrls?.includes(url)),
     isValid,
     save: (url, review) =>
       serialize(async () => {

@@ -38,6 +38,7 @@ export const sr: Source = {
   name: "SR Kulturnytt i P1",
   url: `${BASE_URL}/kulturnytt`,
   staleAfterDays: 60,
+  ignoredUrls: [`${BASE_URL}/artikel/recension-netflix-pride-and-prejudice-2026`],
 
   async listReviewUrls({ exhaustive, fetchText }) {
     const articleSitemaps = parseSitemap(await fetchText(SITEMAP_INDEX_URL), "sitemap")
