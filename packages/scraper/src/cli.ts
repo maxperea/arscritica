@@ -22,7 +22,9 @@ const { values } = parseArgs({
   },
 });
 
-const sources: { slug: string }[] = values.music ? musicSources : filmSources;
+const sources: { slug: string; onlyOnRequest?: boolean }[] = values.music
+  ? musicSources
+  : filmSources;
 const requested = values.source ?? [];
 const unknown = requested.filter((slug) => !sources.some((source) => source.slug === slug));
 if (unknown.length) {
@@ -32,7 +34,7 @@ if (unknown.length) {
 }
 const selected = requested.length
   ? sources.filter((source) => requested.includes(source.slug))
-  : sources;
+  : sources.filter((source) => !source.onlyOnRequest);
 
 const historyStart = "2010-01-01";
 const sinceText = values.since ?? (values.history ? historyStart : undefined);

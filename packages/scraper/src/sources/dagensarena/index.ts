@@ -24,7 +24,7 @@ export const dagensarena: Source = {
   slug: "dagensarena",
   name: "Dagens Arena",
   url: `${BASE_URL}/`,
-  staleAfterDays: 60,
+  staleAfterDays: Infinity,
 
   async listReviewUrls({ since, fetchText }) {
     const urls: string[] = [];

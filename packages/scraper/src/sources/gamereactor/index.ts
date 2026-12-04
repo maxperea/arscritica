@@ -20,6 +20,8 @@ export const gamereactor: Source = {
   slug: "gamereactor",
   name: "Gamereactor",
   url: `${BASE_URL}/`,
+  staleAfterDays: Infinity,
+  onlyOnRequest: true,
 
   listReviewUrls(context) {
     const postsUrl = new URL("/wp-json/wp/v2/posts", BASE_URL);

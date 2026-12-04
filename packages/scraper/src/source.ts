@@ -19,6 +19,7 @@ export interface Source {
   url: string;
   paywalled?: boolean;
   staleAfterDays?: number;
+  onlyOnRequest?: boolean;
   listReviewUrls(context: ListContext): Promise<string[]>;
   parseReview(url: string, html: string): ScrapedReview | null;
 }
